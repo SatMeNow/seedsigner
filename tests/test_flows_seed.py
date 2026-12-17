@@ -419,6 +419,32 @@ class TestSeedFlows(FlowTest):
         )
 
 
+    def test_bip85_child_seed_flow(self):
+        """
+            Selecting a BIP-85 child index should load the derived child seed and enter
+            the Finalize Seed flow.
+        """
+        self.settings.set_value(SettingsConstants.SETTING__BIP85_CHILD_SEEDS, SettingsConstants.OPTION__ENABLED)
+
+        seed = Seed(mnemonic="resource timber firm banner horror pupil frozen main pear direct pioneer broken grid core insane begin sister pony end debate task silk empty curious".split())
+        self.controller.storage.set_pending_seed(seed)
+        self.controller.storage.finalize_pending_seed()
+
+        self.run_sequence(
+            initial_destination_view_args=dict(seed=seed),
+            sequence=[
+                FlowStep(seed_views.SeedOptionsView, button_data_selection=seed_views.SeedOptionsView.BIP85_CHILD_SEED),
+                FlowStep(seed_views.SeedBIP85SelectNumWordsView, button_data_selection=seed_views.SeedBIP85SelectNumWordsView.WORDS_12),
+                FlowStep(seed_views.SeedBIP85SelectChildIndexView, screen_return_value="0"),
+                FlowStep(seed_views.SeedFinalizeView, button_data_selection=seed_views.SeedFinalizeView.FINALIZE),
+                FlowStep(seed_views.SeedOptionsView),
+            ]
+        )
+
+        child_seed = self.controller.storage.seeds[1]
+        assert child_seed.mnemonic_str == "unusual topic foot figure pulp target glimpse core electric spot neglect fame"
+
+
     @patch("seedsigner.gui.screens.seed_screens.SeedTranscribeSeedQRZoomedInScreen", autospec=True)
     def test_transcribe_seedqr_and_verify(self, mock_zoomed_in_screen: Callable):
         """

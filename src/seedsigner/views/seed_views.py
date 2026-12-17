@@ -1168,13 +1168,9 @@ class SeedBIP85SelectChildIndexView(View):
                 skip_current_view=True
             )
 
-        return Destination(
-            SeedWordsWarningView,
-            view_args=dict(
-                seed=self.seed,
-                bip85_data=dict(child_index=int(ret), num_words=self.num_words),
-            )
-        )
+        child_mnemonic = self.seed.get_bip85_child_mnemonic(int(ret), self.num_words)
+        self.controller.storage.set_pending_seed(Seed(child_mnemonic.split()))
+        return Destination(SeedFinalizeView)
 
 
 
